@@ -1,0 +1,5 @@
+.hg/
+.hgignore
+.claude/
+cwcopy.exe
+*.cwcopy-tmp
