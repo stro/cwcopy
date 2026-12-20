@@ -16,10 +16,13 @@ creates `E:\Song\Song.cwp` and `E:\Song\Audio\<referenced files>`.
 cwcopy -r D:\Music\Album E:\
 ```
 
-copies every project found under `D:\Music\Album`, keeping the folder
-layout: `D:\Music\Album\01-Song\01-Song.cwp` becomes
-`E:\01-Song\01-Song.cwp`, with its audio, and so on. A project directly
-in the source folder lands directly in the destination. `Auto-save Copy of ...`
+copies every project found under `D:\Music\Album` into `E:\Album`, keeping
+the folder layout: `D:\Music\Album\01-Song\01-Song.cwp` becomes
+`E:\Album\01-Song\01-Song.cwp`, with its audio, and so on. Like a single
+project's folder, the source folder itself is recreated in the destination, so
+`cwcopy -r 04-riff29 E:` copies to `E:\04-riff29\`. (A drive root as the
+source, e.g. `-r D:\`, has no name, so its contents go straight into the
+destination.) `Auto-save Copy of ...`
 projects are skipped, and audio shared by several projects is copied once.
 
 Options:

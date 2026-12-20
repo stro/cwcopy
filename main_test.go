@@ -51,3 +51,15 @@ func TestDedupe(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestRecursiveTarget(t *testing.T) {
+	for _, c := range []struct{ src, dest, want string }{
+		{`D:\Music\04-riff29`, `E:\`, `E:\04-riff29`},
+		{`D:\Music\Album`, `E:\Backup`, `E:\Backup\Album`},
+		{`D:\`, `E:\`, `E:\`},
+	} {
+		if got := recursiveTarget(c.src, c.dest); got != c.want {
+			t.Errorf("recursiveTarget(%q, %q) = %q, want %q", c.src, c.dest, got, c.want)
+		}
+	}
+}

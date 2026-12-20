@@ -5,7 +5,8 @@
 //	cwcopy -r [-n] [-f] <folder> <destination folder>
 //
 // "cwcopy C:\Cakewalk Projects\Song\Song.cwp E:\" creates
-// E:\Song\Song.cwp and E:\Song\Audio\<referenced files>.
+// E:\Song\Song.cwp and E:\Song\Audio\<referenced files>;
+// "cwcopy -r D:\Music\Album E:\" creates E:\Album\<projects>.
 package main
 
 import (
@@ -35,10 +36,10 @@ The project folder is recreated inside the destination folder:
 copies Song.cwp to E:\Song\Song.cwp and the referenced audio
 to E:\Song\Audio\.
 
-With -r, every project found under <folder> is copied, keeping the folder
-layout relative to <folder>:
+With -r, every project found under <folder> is copied; <folder> itself is
+recreated inside the destination folder, keeping the layout below it:
   cwcopy -r D:\Music\Album E:\
-copies D:\Music\Album\01-Song\01-Song.cwp to E:\01-Song\01-Song.cwp
+copies D:\Music\Album\01-Song\01-Song.cwp to E:\Album\01-Song\01-Song.cwp
 (with its audio), and so on. "Auto-save Copy of ..." projects are skipped.
 To leave out more projects, give -s with a regular expression matched
 (ignoring case) against the .cwp file name:
@@ -202,8 +203,9 @@ func cwcopy(srcArg, destArg string, opt options) error {
 		if len(cwps) == 0 {
 			return fmt.Errorf("no Cakewalk projects found under %s", src)
 		}
+		target := recursiveTarget(src, destRoot)
 		fmt.Printf("Source:   %s\n", src)
-		fmt.Printf("Target:   %s\n", destRoot)
+		fmt.Printf("Target:   %s\n", target)
 		var nSkip int
 		if opt.skip != nil {
 			for _, cwp := range cwps {
@@ -224,7 +226,7 @@ func cwcopy(srcArg, destArg string, opt options) error {
 				continue
 			}
 			rel, _ := filepath.Rel(src, filepath.Dir(cwp))
-			p, err := planProject(cwp, filepath.Join(destRoot, rel), destRoot)
+			p, err := planProject(cwp, filepath.Join(target, rel), destRoot)
 			if err != nil {
 				problems = append(problems, fmt.Sprintf("%s: %v", relCwp, err))
 				continue
@@ -246,6 +248,18 @@ func cwcopy(srcArg, destArg string, opt options) error {
 		}
 	}
 	return execute(items, dels, problems, opt)
+}
+
+// recursiveTarget is where -r copies the folder src: like the project folder
+// of a single project, the folder itself is recreated inside destRoot, so
+// "-r D:\Music\04-riff29 E:" copies to E:\04-riff29. A drive root as the
+// source has no name to recreate; its contents go straight into destRoot.
+func recursiveTarget(src, destRoot string) string {
+	name := filepath.Base(src)
+	if name == "" || name == "." || strings.HasSuffix(name, `\`) || strings.HasSuffix(name, "/") {
+		return destRoot
+	}
+	return filepath.Join(destRoot, name)
 }
 
 type plan struct {

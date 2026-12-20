@@ -51,8 +51,8 @@ Usage: perl cwcopy.pl [--clean] [-n|--dry-run] [-f|--force] <project.cwp> <desti
 copies Song.cwp to E:\Song\ and the referenced audio to E:\Song\Audio\.
 
   perl cwcopy.pl -r D:\Music\Album E:\
-copies every project under D:\Music\Album, keeping the folder layout
-(D:\Music\Album\01-Song\01-Song.cwp -> E:\01-Song\01-Song.cwp).
+copies every project under D:\Music\Album into E:\Album, keeping the layout
+(D:\Music\Album\01-Song\01-Song.cwp -> E:\Album\01-Song\01-Song.cwp).
 "Auto-save Copy of ..." projects are skipped. With -r, -s REGEX also skips
 projects whose .cwp file name matches REGEX (case-insensitive), e.g.
   perl cwcopy.pl -r -s "solo|demo" D:\Music\Album E:\
@@ -103,14 +103,18 @@ if (!$recursive) {
     @cwps = map { $_->[1] } sort { $a->[0] cmp $b->[0] } map { [$key->($_), $_] } @cwps;
     die "cwcopy: no Cakewalk projects found under $src\n" unless @cwps;
     my $nskip = $skip_re ? grep { basename($_) =~ $skip_re } @cwps : 0;
-    printf "Source:   %s\nTarget:   %s\nProjects: %d%s\n\n", $src, $dest_root, @cwps - $nskip,
+    # The folder itself is recreated inside the destination (a drive root has
+    # no name to recreate, so its contents go straight in).
+    my $src_name = basename($src);
+    my $target = $src_name eq '' || $src_name =~ /[\\\/:]$/ ? $dest_root : File::Spec->catdir($dest_root, $src_name);
+    printf "Source:   %s\nTarget:   %s\nProjects: %d%s\n\n", $src, $target, @cwps - $nskip,
         $nskip ? " ($nskip skipped by -s)" : '';
     my %seen;
     for my $cwp (@cwps) {
         my $rel_cwp = File::Spec->abs2rel($cwp, $src);
         if ($skip_re && basename($cwp) =~ $skip_re) { printf "  %-50s skipped (-s)\n", $rel_cwp; next }
         my $rel_dir = File::Spec->abs2rel(dirname($cwp), $src);
-        my $dest_proj = $rel_dir eq '.' ? $dest_root : File::Spec->catdir($dest_root, $rel_dir);
+        my $dest_proj = $rel_dir eq '.' ? $target : File::Spec->catdir($target, $rel_dir);
         my $p = plan_project($cwp, $dest_proj);
         if ($p->{error}) { push @problems, "$rel_cwp: $p->{error}"; next }
         printf "  %-50s %3d audio file(s)\n", $rel_cwp, $p->{nrefs};
